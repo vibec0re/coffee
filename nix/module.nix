@@ -228,8 +228,15 @@ let
       # which a restart would leave with a dead mount, so any other change
       # (e.g. a package upgrade) reloads too; restart it by hand to upgrade.
       # In-namespace instances remount in place, so they restart.
-      reloadTriggers = [ (configFile name i) ];
       reloadIfChanged = !i.inContainerNamespace;
+      # The config file has to show up in the unit, or a links/dirs edit is
+      # invisible to switch-to-configuration. In host mode reloadIfChanged
+      # already turns every unit change into a reload, so the plain
+      # restartTriggers hook does it (NixOS warns about reloadTriggers next to
+      # reloadIfChanged — it'd be the same thing). In-namespace, reloadTriggers
+      # keeps a config-only change at a reload instead of a restart.
+      reloadTriggers = optional i.inContainerNamespace (configFile name i);
+      restartTriggers = optional (!i.inContainerNamespace) (configFile name i);
 
       serviceConfig = {
         Type = "notify-reload";
